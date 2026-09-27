@@ -112,6 +112,17 @@
     position: absolute; left: 13px; top: 50%;
     transform: translateY(-50%); color: var(--muted);
   }
+  .search-bar input { padding-right: 36px; -webkit-appearance: none; appearance: none; }
+  .search-bar input::-webkit-search-cancel-button { display: none; }
+  .search-clear {
+    position: absolute; right: 8px; top: 50%; transform: translateY(-50%);
+    width: 24px; height: 24px; border-radius: 50%;
+    border: none; background: transparent; color: var(--muted);
+    font-size: 0.75rem; cursor: pointer; display: none;
+  }
+  .search-clear.show { display: block; }
+  .search-clear:hover { color: var(--accent); background: rgba(176,30,30,0.08); }
+  mark { background: rgba(176,30,30,0.14); color: inherit; border-radius: 3px; padding: 0 1px; }
 
   .header-right { margin-left: auto; display: flex; align-items: center; gap: 10px; }
 
@@ -942,11 +953,13 @@
 
 <header>
   <div class="logo" onclick="goHome()"><img src="icon.svg" alt="" class="logo-img">Euro<span>Press</span></div>
-  <div class="search-bar" id="searchBar" style="display:none;">
+  <div class="search-bar" id="searchBar">
     <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
       <circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/>
     </svg>
-    <input type="text" id="searchInput" placeholder="Search articles…" oninput="filterArticles()">
+    <input type="search" id="searchInput" placeholder="Search all news…" autocomplete="off"
+           oninput="onSearchInput()" onkeydown="if(event.key==='Enter')this.blur()">
+    <button class="search-clear" id="searchClear" onclick="clearSearch()" aria-label="Clear search" title="Clear">✕</button>
   </div>
   <div class="header-right">
     <!-- SOCIAL ICONS — replace href="#" placeholders with your real profile URLs -->
@@ -1034,7 +1047,7 @@ const STALE_DAYS = 10;
 // ─────────────────────────────────────────────
 const I18N = {
   it: {
-    searchPh:'Cerca articoli…',
+    searchPh:'Cerca in tutte le notizie…', searchTitle:'Ricerca',
     browse:'Esplora', latest:'Ultime', byCategory:'Per categoria', journals:'Testate', home:'Home',
     welcomeEyebrow:'● Stampa europea in diretta',
     welcomeLead:'Le principali testate italiane, aggiornate ogni 30 minuti.',
@@ -1061,7 +1074,7 @@ const I18N = {
     langNames:{ it:'italiano', en:'inglese', fr:'francese', es:'spagnolo', de:'tedesco', fi:'finlandese' },
   },
   en: {
-    searchPh:'Search articles…',
+    searchPh:'Search all news…', searchTitle:'Search',
     browse:'Browse', latest:'Latest', byCategory:'By Category', journals:'Journals', home:'Home',
     welcomeEyebrow:'● Live European Press',
     welcomeLead:'International news in English from Europe\'s top free sources, updated every 30 minutes.',
@@ -1088,7 +1101,7 @@ const I18N = {
     langNames:{ it:'Italian', en:'English', fr:'French', es:'Spanish', de:'German', fi:'Finnish' },
   },
   fi: {
-    searchPh:'Hae artikkeleita…',
+    searchPh:'Hae kaikista uutisista…', searchTitle:'Haku',
     browse:'Selaa', latest:'Uusimmat', byCategory:'Kategorioittain', journals:'Lehdet', home:'Etusivu',
     welcomeEyebrow:'● Euroopan lehdistö livenä',
     welcomeLead:'Kansainväliset uutiset englanniksi Euroopan parhaista lähteistä, 30 minuutin välein.',
@@ -1224,7 +1237,6 @@ async function setLang(l) {
     mode = 'home'; currentJournal = null;
     document.getElementById('journalView').style.display = 'none';
     document.getElementById('welcomeScreen').style.display = 'flex';
-    document.getElementById('searchBar').style.display = 'none';
   }
   applyI18n();
 }
@@ -1242,6 +1254,7 @@ function reRenderView() {
   if (mode === 'journal' && currentJournal) { renderJournalHeader(); loadFeed(currentCat); }
   else if (mode === 'category') { renderCategoryHeader(); loadCategory(currentCategory); }
   else if (mode === 'latest') { renderLatestHeader(); loadLatest(); }
+  else if (mode === 'search') { runSearch(); }
 }
 
 function renderSidebar() {
@@ -1302,12 +1315,12 @@ function showJournalView() {
 function goHome() {
   mode = 'home';
   currentJournal = null; currentCat = null; currentCategory = null;
-  allArticles = []; displayed = []; searchQuery = '';
+  allArticles = []; displayed = []; searchQuery = ''; prevView = null;
   document.getElementById('searchInput').value = '';
+  document.getElementById('searchClear').classList.remove('show');
   setActiveNav('');
   document.getElementById('journalView').style.display = 'none';
   document.getElementById('welcomeScreen').style.display = 'flex';
-  document.getElementById('searchBar').style.display = 'none';
 }
 
 // ─────────────────────────────────────────────
@@ -1316,8 +1329,7 @@ function goHome() {
 function selectJournal(id) {
   currentJournal = journalById(id);
   mode = 'journal';
-  searchQuery = '';
-  document.getElementById('searchInput').value = '';
+  resetSearchBox();
   setActiveNav('jbtn-' + id);
   showJournalView();
   currentCat = journalCats(currentJournal)[0] || 'Latest';
@@ -1355,8 +1367,7 @@ function loadFeed(catKey) {
 // ─────────────────────────────────────────────
 function openCategoryView(cat) {
   mode = 'category';
-  searchQuery = '';
-  document.getElementById('searchInput').value = '';
+  resetSearchBox();
   setActiveNav('nav-category');
   showJournalView();
   const cats = aggCats();
@@ -1389,8 +1400,7 @@ function loadCategory(cat) {
 // ─────────────────────────────────────────────
 function openLatestView() {
   mode = 'latest';
-  searchQuery = '';
-  document.getElementById('searchInput').value = '';
+  resetSearchBox();
   setActiveNav('nav-latest');
   showJournalView();
   renderLatestHeader();
@@ -1438,10 +1448,8 @@ function renderArticles() {
   sv.style.display = 'none';
   al.style.display = 'block';
 
-  const q = searchQuery.toLowerCase();
-  displayed = q
-    ? allArticles.filter(a => a.title.toLowerCase().includes(q) || (a.desc || '').toLowerCase().includes(q))
-    : allArticles.slice();
+  const q = mode === 'search' ? searchQuery.trim() : '';
+  displayed = allArticles.slice(); // search results are already filtered in runSearch()
 
   if (!displayed.length) {
     al.innerHTML = `<div class="state-view" style="display:flex">
@@ -1468,8 +1476,8 @@ function articleCard(a, i) {
     <div class="article-card clickable" onclick="openArticle(${i})" role="button" tabindex="0"
          onkeydown="if(event.key==='Enter')openArticle(${i})" style="animation-delay:${delay}s">
       <div class="card-badges">${jBadge}${catBadge}${transTag}</div>
-      <div class="card-title">${escHtml(a.title)}</div>
-      ${a.desc ? `<div class="card-desc">${escHtml(a.desc.slice(0, 200))}</div>` : ''}
+      <div class="card-title">${hl(a.title)}</div>
+      ${a.desc ? `<div class="card-desc">${hl(a.desc, 200)}</div>` : ''}
       <div class="card-meta">
         <span class="date">${formatDate(a.pubDate)}</span>
         <span class="read-more full">${t('readHere')}</span>
@@ -1578,11 +1586,98 @@ function showError(msg) {
 }
 
 // ─────────────────────────────────────────────
-// SEARCH
+// GLOBAL SEARCH — every article of every shown outlet/section,
+// de-duplicated; all keywords must match (case/accent-insensitive)
 // ─────────────────────────────────────────────
-function filterArticles() {
+let prevView = null, searchTimer = null;
+
+function resetSearchBox() {
+  searchQuery = ''; prevView = null;
+  document.getElementById('searchInput').value = '';
+  document.getElementById('searchClear').classList.remove('show');
+}
+
+function normText(s) { return (s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase(); }
+function searchTerms(q) { return normText(q).split(/\s+/).filter(Boolean); }
+
+function allArticlesForLang() {
+  if (!hasData()) return [];
+  const seen = new Set(), out = [];
+  for (const j of displayJournals()) {
+    for (const cat of Object.keys(SNAP.journals[j.id] || {})) {
+      for (const a of getArticles(j.id, cat)) {
+        const key = a.link || (j.id + '|' + a.title);
+        if (seen.has(key)) continue;
+        seen.add(key); out.push(a);
+      }
+    }
+  }
+  return out.sort((a, b) => effDate(b) - effDate(a));
+}
+
+function onSearchInput() {
+  document.getElementById('searchClear').classList.toggle('show', !!document.getElementById('searchInput').value);
+  clearTimeout(searchTimer);
+  searchTimer = setTimeout(runSearch, 150);
+}
+
+function runSearch() {
   searchQuery = document.getElementById('searchInput').value;
-  if (allArticles.length || searchQuery) renderArticles();
+  const q = searchQuery.trim();
+  if (q.length < 2) { if (mode === 'search') exitSearch(); return; }
+  if (mode !== 'search') {
+    prevView = { mode, journal: currentJournal, cat: currentCat, category: currentCategory };
+    mode = 'search';
+    setActiveNav('');
+    showJournalView();
+  }
+  renderSearchHeader();
+  if (!hasData()) { showError(t('snapshotMissing')); return; }
+  const terms = searchTerms(q);
+  allArticles = allArticlesForLang().filter(a => {
+    const hay = normText(a.title + ' ' + (a.desc || '') + ' ' + (journalById(a.journalId) || {}).name);
+    return terms.every(tm => hay.includes(tm));
+  });
+  renderArticles();
+}
+
+function renderSearchHeader() {
+  document.getElementById('journalHeader').innerHTML = `
+    ${backBtn()}
+    <div class="journal-title">
+      <span class="flag">🔎</span>
+      <div><h1>${t('searchTitle')}</h1><div class="journal-subtitle">“${escHtml(searchQuery.trim())}”</div></div>
+    </div>`;
+}
+
+function clearSearch() {
+  const inp = document.getElementById('searchInput');
+  inp.value = '';
+  document.getElementById('searchClear').classList.remove('show');
+  searchQuery = '';
+  if (mode === 'search') exitSearch();
+  inp.focus();
+}
+
+// leave search and return to the view the user was on
+function exitSearch() {
+  const p = prevView; prevView = null; searchQuery = '';
+  if (!p || p.mode === 'home' || p.mode === 'search') { goHome(); return; }
+  if (p.mode === 'journal' && p.journal) { currentJournal = p.journal; currentCat = p.cat; mode = 'journal'; renderJournalHeader(); loadFeed(currentCat); }
+  else if (p.mode === 'category') { currentCategory = p.category; mode = 'category'; renderCategoryHeader(); loadCategory(currentCategory); }
+  else if (p.mode === 'latest') { mode = 'latest'; renderLatestHeader(); loadLatest(); }
+  else { goHome(); return; }
+  setActiveNavForMode();
+}
+
+// highlight matched keywords (search view only)
+function hl(text, limit) {
+  const s = limit ? (text || '').slice(0, limit) : (text || '');
+  if (mode !== 'search') return escHtml(s);
+  const terms = searchTerms(searchQuery).filter(x => x.length > 1);
+  if (!terms.length) return escHtml(s);
+  const re = new RegExp('(' + terms.map(x => x.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|') + ')', 'gi');
+  return s.split(re).map((p, i) => (i % 2 ? `<mark>${escHtml(p)}</mark>` : escHtml(p))).join('');
 }
 
 // ─────────────────────────────────────────────
