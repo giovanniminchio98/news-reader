@@ -2,8 +2,8 @@ name: Update news snapshot & deploy
 
 on:
   schedule:
-    - cron: '*/30 * * * *'   # every 30 minutes (UTC)
-  workflow_dispatch:          # manual "Run workflow" button
+    - cron: '17 */3 * * *'   # backup only: every 3h (main trigger is cron-job.org every 30 min)
+  workflow_dispatch:          # triggered by cron-job.org via the API, or the "Run workflow" button
   push:
     branches: [ main ]        # redeploy when the app itself changes
 
