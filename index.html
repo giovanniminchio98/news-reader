@@ -1027,7 +1027,11 @@ const JOURNALS = [
   { id:'france24',   name:'France 24',          flag:'🇫🇷', subtitle:'Paris · EN edition',  color:'#e8a03a', colorSoft:'rgba(232,160,58,0.14)',  abbr:'F24', lang:'en' },
   { id:'euronews',   name:'Euronews',           flag:'🇪🇺', subtitle:'Lyon · EN edition',   color:'#3aad7d', colorSoft:'rgba(58,173,125,0.14)',  abbr:'EN',  lang:'en' },
   { id:'repubblica', name:'la Repubblica',      flag:'🇮🇹', subtitle:'Roma · italiano',     color:'#6fb0cf', colorSoft:'rgba(111,176,207,0.14)', abbr:'RE',  lang:'it' },
-  { id:'corriere',   name:'Corriere della Sera',flag:'🇮🇹', subtitle:'Milano · italiano',   color:'#d3a35c', colorSoft:'rgba(211,163,92,0.14)',  abbr:'CdS', lang:'it' },
+  { id:'ansa',       name:'ANSA',               flag:'🇮🇹', subtitle:'Roma · agenzia',      color:'#1d5fa8', colorSoft:'rgba(29,95,168,0.13)',   abbr:'ANSA', lang:'it' },
+  { id:'ilpost',     name:'Il Post',            flag:'🇮🇹', subtitle:'Milano · online',     color:'#3f6f5a', colorSoft:'rgba(63,111,90,0.14)',   abbr:'IP',  lang:'it' },
+  { id:'sole24ore',  name:'Il Sole 24 Ore',     flag:'🇮🇹', subtitle:'Milano · economia',   color:'#d8762b', colorSoft:'rgba(216,118,43,0.14)',  abbr:'24',  lang:'it' },
+  { id:'rainews',    name:'Rai News',           flag:'🇮🇹', subtitle:'Roma · servizio pubblico', color:'#0f8a8a', colorSoft:'rgba(15,138,138,0.14)', abbr:'RAI', lang:'it' },
+  { id:'corriere',   name:'Corriere della Sera',flag:'🇮🇹', subtitle:'Milano · italiano',   color:'#d3a35c', colorSoft:'rgba(211,163,92,0.14)',  abbr:'CdS', lang:'it', disabled:true }, // RSS frozen since 2024
   { id:'lemonde',    name:'Le Monde',           flag:'🇫🇷', subtitle:'Paris · français',    color:'#d98fb0', colorSoft:'rgba(217,143,176,0.14)', abbr:'LM',  lang:'fr' },
   { id:'elpais',     name:'El País',            flag:'🇪🇸', subtitle:'Madrid · español',    color:'#e0a85c', colorSoft:'rgba(224,168,92,0.14)',  abbr:'EP',  lang:'es' },
   { id:'spiegel',    name:'Der Spiegel',        flag:'🇩🇪', subtitle:'Hamburg · deutsch',   color:'#cf6f6f', colorSoft:'rgba(207,111,111,0.14)', abbr:'SP',  lang:'de' },
@@ -1208,7 +1212,7 @@ function journalCats(j) {
 // en/fi → English-language sources; it → Italian-language sources
 function displayJournals() {
   const langs = uiLang === 'it' ? ['it'] : ['en'];
-  return JOURNALS.filter(j => langs.includes(j.lang));
+  return JOURNALS.filter(j => !j.disabled && langs.includes(j.lang));
 }
 function aggCats() {
   return AGG_CATS.filter(c => displayJournals().some(j => (SNAP && SNAP.journals[j.id] || {})[c] && SNAP.journals[j.id][c].length));

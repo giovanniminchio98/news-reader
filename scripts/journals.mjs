@@ -36,9 +36,27 @@ export const JOURNALS = [
   { id: 'repubblica', lang: 'it', feeds: {
     Latest:'https://www.repubblica.it/rss/homepage/rss2.0.xml', World:'https://www.repubblica.it/rss/esteri/rss2.0.xml',
     Politics:'https://www.repubblica.it/rss/politica/rss2.0.xml', Business:'https://www.repubblica.it/rss/economia/rss2.0.xml',
-    Tech:'https://www.repubblica.it/rss/tecnologia/rss2.0.xml', Science:'https://www.repubblica.it/rss/scienze/rss2.0.xml',
-    Culture:'https://www.repubblica.it/rss/spettacoli_e_cultura/rss2.0.xml', Sports:'https://www.repubblica.it/rss/sport/rss2.0.xml' } },
-  { id: 'corriere', lang: 'it', feeds: {
+    Tech:'https://www.repubblica.it/rss/tecnologia/rss2.0.xml',
+    Culture:'https://www.repubblica.it/rss/cultura/rss2.0.xml' } },
+  { id: 'ansa', lang: 'it', feeds: {
+    Latest:'https://www.ansa.it/sito/ansait_rss.xml', World:'https://www.ansa.it/sito/notizie/mondo/mondo_rss.xml',
+    Politics:'https://www.ansa.it/sito/notizie/politica/politica_rss.xml', Business:'https://www.ansa.it/sito/notizie/economia/economia_rss.xml',
+    Science:'https://www.ansa.it/canale_scienza_tecnica/notizie/scienzaetecnica_rss.xml',
+    Culture:'https://www.ansa.it/sito/notizie/cultura/cultura_rss.xml', Sports:'https://www.ansa.it/sito/notizie/sport/sport_rss.xml' } },
+  { id: 'ilpost', lang: 'it', feeds: {
+    World:'https://www.ilpost.it/mondo/feed/', Politics:'https://www.ilpost.it/politica/feed/',
+    Business:'https://www.ilpost.it/economia/feed/', Tech:'https://www.ilpost.it/tecnologia/feed/',
+    Science:'https://www.ilpost.it/scienza/feed/', Culture:'https://www.ilpost.it/cultura/feed/',
+    Sports:'https://www.ilpost.it/sport/feed/' } },
+  { id: 'sole24ore', lang: 'it', feeds: {
+    Latest:'https://www.ilsole24ore.com/rss/italia.xml', World:'https://www.ilsole24ore.com/rss/mondo.xml',
+    Business:'https://www.ilsole24ore.com/rss/economia.xml', Tech:'https://www.ilsole24ore.com/rss/tecnologia.xml',
+    Culture:'https://www.ilsole24ore.com/rss/cultura.xml' } },
+  { id: 'rainews', lang: 'it', feeds: {
+    Latest:'https://www.rainews.it/rss/tutti', World:'https://www.rainews.it/rss/esteri',
+    Politics:'https://www.rainews.it/rss/politica', Sports:'https://www.rainews.it/rss/sport' } },
+  // Corriere's public RSS is frozen (newest items May 2024, checked Dec 2026) — hidden until it works again
+  { id: 'corriere', lang: 'it', disabled: true, feeds: {
     Latest:'https://xml2.corriereobjects.it/rss/homepage.xml', World:'https://xml2.corriereobjects.it/rss/esteri.xml',
     Politics:'https://xml2.corriereobjects.it/rss/politica.xml', Business:'https://xml2.corriereobjects.it/rss/economia.xml',
     Tech:'https://xml2.corriereobjects.it/rss/tecnologia.xml', Science:'https://xml2.corriereobjects.it/rss/scienze.xml',

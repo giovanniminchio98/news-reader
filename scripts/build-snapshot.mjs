@@ -105,6 +105,7 @@ async function main() {
 
   let feedsOk = 0, feedsFail = 0;
   for (const j of JOURNALS) {
+    if (j.disabled) continue; // feed is dead/frozen; kept in config for later
     const langsShowing = UI_LANGS.filter(L => SHOW_FOR(L).includes(j.lang));
     if (!langsShowing.length) continue; // kept in config but not shown (e.g. fr/es/de)
     langsShowing.forEach(L => { snap[L].journals[j.id] = {}; });
