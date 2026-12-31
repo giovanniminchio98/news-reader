@@ -121,7 +121,10 @@ async function main() {
         ...(a.fullParas.length ? { f: a.fullParas } : {}),
       }));
       langsShowing.forEach(L => { snap[L].journals[j.id][cat] = outArr; });
-      console.log(`  ${j.id}/${cat}: ${arts.length} items`);
+      const dated = arts.map(a => tdate(a.pubDate)).filter(Boolean);
+      const day = t => new Date(t).toISOString().slice(0, 10);
+      const span = dated.length ? ` (newest ${day(Math.max(...dated))}, oldest ${day(Math.min(...dated))})` : '';
+      console.log(`  ${j.id}/${cat}: ${arts.length} items${span}`);
     }
   }
 
